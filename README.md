@@ -89,12 +89,10 @@ Outputs: `app/build/outputs/apk/latinDebug/app-latin-debug.apk` and
 For signed release builds:
 
 ```sh
-./gradlew assembleRelease
+./gradlew assembleRelease -PreleaseApks=true
 ```
 
-Outputs: `app/build/outputs/apk/latin/release/app-latin-release.apk` (about 29 MB)
-and `app/build/outputs/apk/full/release/app-full-release.apk` (about 32 MB).
-Only ARM libraries are packaged in release APKs. For local emulator verification,
+Each OCR flavor produces an ARM64-v8a APK and a universal APK covering both supported ARM architectures. Use the signed files in `app/build/outputs/apk/latin/release/` and `app/build/outputs/apk/full/release/`. Keep both Latin and Full variants available. For local emulator verification,
 build debug with x86_64 support:
 
 ```sh

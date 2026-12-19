@@ -4,6 +4,8 @@ plugins {
     id("com.android.application")
 }
 
+val releaseApks = providers.gradleProperty("releaseApks").orNull == "true"
+
 android {
     namespace = "com.anatej.c2s"
     compileSdk = 36
@@ -17,12 +19,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Release APKs stay phone-only. Local emulator verification can opt in
         // with -PincludeEmulatorAbi=true without changing the published size.
-        ndk {
+        if (!releaseApks) ndk {
             val abis = mutableListOf("armeabi-v7a", "arm64-v8a")
             if (providers.gradleProperty("includeEmulatorAbi").orNull == "true") {
                 abis += "x86_64"
             }
             abiFilters += abis
+        }
+    }
+
+    // Preserve the normal single-APK debug and connected-test builds.
+    if (releaseApks) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("arm64-v8a", "armeabi-v7a")
+                isUniversalApk = true
+            }
         }
     }
 
@@ -118,4 +132,20 @@ dependencies {
     androidTestImplementation("androidx.test:rules:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+}
+
+
+// Keep the full native library set in the universal APK. Publish only one
+// architecture-specific APK, even when more ABIs are available for testing.
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            if (output.filters.any {
+                    it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI &&
+                        it.identifier != "arm64-v8a"
+                }) {
+                output.enabled.set(false)
+            }
+        }
+    }
 }

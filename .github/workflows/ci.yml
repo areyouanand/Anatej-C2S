@@ -18,3 +18,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests, lint and debug builds
         run: ./gradlew testLatinDebugUnitTest testFullDebugUnitTest lintLatinDebug lintFullDebug assembleDebug --stacktrace
+      - name: Verify release APK variants
+        run: |
+          ./gradlew assembleRelease -PreleaseApks=true
+          for flavor in latin full; do
+            dir="app/build/outputs/apk/$flavor/release"
+            for abi in arm64-v8a universal; do
+              test -s "$dir"/*-"$abi"-*.apk
+            done
+            test "$(find "$dir" -name '*.apk' | wc -l)" -eq 2
+          done
